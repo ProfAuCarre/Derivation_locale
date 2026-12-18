@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le nombre dérivé · Animations interactives (1ère)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fdf3e7; --card:#ffffff; --text:#3d2c1e; --muted:#8a6f58;
+  --accent:#f97316; --accent2:#0d9488; --corail:#f43f5e; --jaune:#f59e0b; --rouge:#dc2626;
+  --grid:#f2e4cf; --border:#f0ddc4; --glass:rgba(255,255,255,.86);
+  --shadow:0 12px 32px rgba(249,115,22,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1c1611; --card:#282019; --text:#f5ead9; --muted:#b39b82;
+    --accent:#fb923c; --accent2:#2dd4bf; --corail:#fb7185; --jaune:#fbbf24; --rouge:#f87171;
+    --grid:#3a2f22; --border:#3a2f22; --glass:rgba(40,32,25,.84);
+    --shadow:0 12px 32px rgba(0,0,0,.5);
+  }
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Outfit",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; padding:18px 14px 26px;
+}
+.app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.carte{background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+.entete{padding:20px 24px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+h1{font-family:"Outfit",Inter,system-ui,sans-serif;font-size:clamp(1.4rem,2.8vw,2rem);line-height:1.12;background:linear-gradient(90deg,var(--accent),var(--corail));-webkit-background-clip:text;background-clip:text;color:var(--accent)}
+.sous-titre{color:var(--muted);font-size:.93rem;margin-top:4px;max-width:60ch}
+.selecteur{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem;color:var(--muted)}
+select{
+  font:inherit;font-weight:600;padding:9px 14px;border-radius:12px;
+  border:1.5px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;
+}
+.onglets{padding:10px;display:flex;gap:10px;flex-wrap:wrap}
+.onglet{
+  flex:1;min-width:200px;display:flex;align-items:center;gap:10px;
+  border:1.5px solid var(--border);background:var(--card);border-radius:14px;
+  padding:10px 14px;cursor:pointer;font:inherit;color:var(--muted);position:relative;
+  text-align:left;transition:border-color .2s,background .2s,transform .15s;touch-action:manipulation;
+}
+.onglet:hover{transform:translateY(-1px);border-color:var(--jaune)}
+.onglet-num{
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:.95rem;background:var(--grid);color:var(--muted);flex-shrink:0;transition:all .2s;
+}
+.onglet-nom{display:block;font-weight:700;font-size:.9rem;color:var(--text);line-height:1.2}
+.onglet.actif{border-color:var(--accent);background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(249,115,22,.16))}
+.onglet.actif .onglet-num{background:linear-gradient(135deg,var(--jaune),var(--accent));color:#fff}
+.onglet::after{
+  content:attr(data-desc);position:absolute;top:calc(100% + 8px);left:12px;z-index:30;
+  width:max-content;max-width:300px;white-space:normal;text-align:left;
+  background:var(--card);color:var(--text);border:1px solid var(--border);
+  padding:9px 12px;border-radius:12px;font-size:.78rem;line-height:1.4;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .15s;
+}
+.onglet:hover::after,.onglet:focus-visible::after{opacity:1}
+.entete-etape{padding:15px 24px}
+.etape-compteur{
+  display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--corail);background:rgba(244,63,94,.12);padding:4px 12px;border-radius:999px;
+}
+.entete-etape h2{font-family:"Outfit",Inter,system-ui,sans-serif;font-size:clamp(1.1rem,2.2vw,1.45rem);margin:9px 0 4px}
+.entete-etape p{color:var(--muted);font-size:.94rem;max-width:80ch}
+.scene{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:14px;align-items:start}
+@media (max-width:980px){.scene{grid-template-columns:1fr}}
+.graphe-carte{padding:10px}
+.graphe-cadre{border-radius:16px;overflow:hidden;height:clamp(380px,60vh,660px)}
+canvas{width:100%;height:100%;display:block}
+.colonne{display:flex;flex-direction:column;gap:12px}
+.controles{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.groupe{display:flex;flex-direction:column;gap:7px}
+.cache{display:none !important}
+.etiq{font-size:.86rem;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.etiq b{color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+input[type=checkbox]{accent-color:var(--corail);width:16px;height:16px;cursor:pointer}
+.case{display:flex;align-items:center;gap:9px;font-size:.89rem;font-weight:600;cursor:pointer;user-select:none}
+.bouton{
+  font:inherit;font-weight:700;border:none;border-radius:999px;padding:10px 18px;cursor:pointer;
+  background:var(--grid);color:var(--text);transition:transform .15s,filter .15s,box-shadow .15s;touch-action:manipulation;
+}
+.bouton:hover{filter:brightness(1.05);box-shadow:0 4px 14px rgba(249,115,22,.25)}
+.bouton:active{transform:scale(.96)}
+.bouton.primaire{background:linear-gradient(135deg,var(--jaune),var(--accent));color:#fff}
+.bouton.turquoise{background:var(--accent2);color:#fff}
+.panneau{padding:16px 18px;font-size:.92rem;min-height:180px}
+.bloc{margin-bottom:15px}
+.bloc:last-child{margin-bottom:0}
+.bloc-titre{
+  font-weight:700;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--corail);margin-bottom:8px;
+}
+.ligne{margin:8px 0;line-height:1.5}
+.centre{text-align:center;margin:10px 0;line-height:1.6}
+.grand{font-size:1.06rem}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 5px;line-height:1.4}
+.frac .num{padding:1px 9px;border-bottom:1.6px solid currentColor}
+.frac .den{padding:1px 9px}
+.lim{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin-right:7px;line-height:1.15}
+.lim .sous{font-size:.64em;font-weight:600}
+.val{color:var(--corail);font-size:1.12em}
+.alerte{
+  background:rgba(220,38,38,.09);border:1px solid rgba(220,38,38,.35);color:var(--rouge);
+  padding:10px 12px;border-radius:10px;margin:9px 0;font-size:.88rem;line-height:1.45;
+}
+.alerte.info{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.32);color:#c2410c}
+@media (prefers-color-scheme: dark){.alerte.info{color:var(--accent)}}
+.valeurs{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+.valeurs th,.valeurs td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--border)}
+.valeurs th{color:var(--muted);font-weight:600;font-size:.76rem}
+.valeurs td b{color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:.88rem;padding:6px 0 2px}
+</style>
+</head>
+<body data-etape="1">
+<div class="app">
+
+  <header class="carte entete">
+    <div>
+      <h1>Le nombre dérivé</h1>
+      <p class="sous-titre">Trois animations pour comprendre f′(a) comme limite du taux d’accroissement, en Première.</p>
+    </div>
+    <div class="selecteur">
+      <label for="choixF">Fonction :</label>
+      <select id="choixF"></select>
+    </div>
+  </header>
+
+  <nav class="carte onglets" id="lesOnglets" aria-label="Animations"></nav>
+
+  <section class="carte entete-etape">
+    <span class="etape-compteur" id="etapeNum">Étape 1 / 3</span>
+    <h2 id="etapeTitre"></h2>
+    <p id="etapeDesc"></p>
+  </section>
+
+  <main class="scene">
+    <section class="carte graphe-carte">
+      <div class="graphe-cadre"><canvas id="graphique"></canvas></div>
+    </section>
+    <aside class="colonne">
+      <section class="carte controles">
+        <div class="groupe">
+          <label class="etiq" for="curA"><span>Point A : abscisse a</span><b id="avaleur">1</b></label>
+          <input type="range" id="curA" min="-4" max="4" step="0.01" value="1">
+        </div>
+        <div class="groupe" data-etapes="1">
+          <label class="etiq" for="curH"><span>Point M : pas h</span><b id="hvaleur">1</b></label>
+          <input type="range" id="curH" min="-2" max="2" step="0.01" value="1">
+          <button type="button" id="btnH0" class="bouton primaire">⤵ Faire tendre h vers 0</button>
+        </div>
+        <div class="groupe" data-etapes="1,2">
+          <label class="etiq" for="curZ"><span>Zoom</span><b id="zvaleur">× 1</b></label>
+          <input type="range" id="curZ" min="0" max="100" step="0.5" value="0">
+        </div>
+        <div class="groupe" data-etapes="1">
+          <label class="case"><input type="checkbox" id="chkAutoZoom"> Zoom automatique qui suit h</label>
+        </div>
+        <div class="groupe" data-etapes="1">
+          <label class="case"><input type="checkbox" id="chkTangente"> Montrer la tangente</label>
+        </div>
+        <div class="groupe" data-etapes="2">
+          <button type="button" id="btnZoomAuto" class="bouton turquoise">🔍 Zoom automatique</button>
+        </div>
+        <div class="groupe" data-etapes="2,3">
+          <button type="button" id="btnPlay" class="bouton primaire">▶ Lecture</button>
+        </div>
+        <div class="groupe" data-etapes="3">
+          <button type="button" id="btnEfface" class="bouton">🧽 Effacer la trace de f′</button>
+        </div>
+      </section>
+      <section class="carte panneau" id="panneau"></section>
+    </aside>
+  </main>
+
+  <footer>Créé par le Prof au Carré (avec son ami Claude)</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var clamp=function(v,lo,hi){return Math.min(hi,Math.max(lo,v));};
+var nfC={};
+function nf(v,d){
+  if(d===undefined)d=3;
+  if(v===null||!isFinite(v))return "∅";
+  if(!nfC[d])nfC[d]=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:d});
+  return nfC[d].format(v);
+}
+function fmtMult(m){
+  return "× "+(Math.abs(m-Math.round(m))<1e-9?String(Math.round(m)):nf(m,1));
+}
+var hexC={};
+function rgbOf(hx){
+  if(!hexC[hx]){var n=parseInt(hx.slice(1),16);hexC[hx]=[(n>>16)&255,(n>>8)&255,n&255];}
+  return hexC[hx];
+}
+function rgba(hx,a){var c=rgbOf(hx);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";}
+
+/* ---------- fonctions ---------- */
+var FNS=[
+ {id:"lin",label:"2x + 1",f:function(x){return 2*x+1;},df:function(){return 2;},aMin:-5,aMax:5,aDef:1},
+ {id:"carre",label:"x²",f:function(x){return x*x;},df:function(x){return 2*x;},aMin:-4,aMax:4,aDef:1},
+ {id:"cube",label:"x³",f:function(x){return x*x*x;},df:function(x){return 3*x*x;},aMin:-2.5,aMax:2.5,aDef:1},
+ {id:"cube3x",label:"x³ − 3x",f:function(x){return x*x*x-3*x;},df:function(x){return 3*x*x-3;},aMin:-3,aMax:3,aDef:1,yClamp:6},
+ {id:"quart",label:"x⁴ − 2x²",f:function(x){return x*x*x*x-2*x*x;},df:function(x){return 4*x*x*x-4*x;},aMin:-2.2,aMax:2.2,aDef:1,yClamp:4},
+ {id:"inv",label:"1/x",f:function(x){return 1/x;},df:function(x){return -1/(x*x);},aMin:-5,aMax:5,aDef:1,poles:[0],yClamp:5,inDomain:function(x){return Math.abs(x)>1e-9;}},
+ {id:"invx2",label:"1/(x² + 1)",f:function(x){return 1/(x*x+1);},df:function(x){return -2*x/((x*x+1)*(x*x+1));},aMin:-4,aMax:4,aDef:1,yClamp:1.6},
+ {id:"homo",label:"(x + 1)/(x − 1)",f:function(x){return (x+1)/(x-1);},df:function(x){return -2/((x-1)*(x-1));},aMin:-3,aMax:5,aDef:2.5,poles:[1],yClamp:5,inDomain:function(x){return Math.abs(x-1)>1e-9;}},
+ {id:"sqrt",label:"√x",f:function(x){return Math.sqrt(x);},df:function(x){return 1/(2*Math.sqrt(x));},aMin:0,aMax:7,aDef:1,yClamp:3.2,inDomain:function(x){return x>=0;},
+  nd:function(x){if(Math.abs(x)<1e-9)return {type:"verticale",msg:"√x n’est pas dérivable en 0 : la tangente serait verticale et les taux d’accroissement explosent quand h tend vers 0 (par valeurs positives)."};return null;}},
+ {id:"exp",label:"eˣ",f:Math.exp,df:Math.exp,aMin:-3,aMax:2,aDef:0,yClamp:8},
+ {id:"sin",label:"sin x",f:Math.sin,df:Math.cos,aMin:-7,aMax:7,aDef:1,yClamp:1.7},
+ {id:"cos",label:"cos x",f:Math.cos,df:function(x){return -Math.sin(x);},aMin:-7,aMax:7,aDef:1,yClamp:1.7},
+ {id:"abs",label:"|x|",f:Math.abs,df:function(x){return x>0?1:(x<0?-1:NaN);},aMin:-5,aMax:5,aDef:1,yClamp:5,
+  nd:function(x){if(Math.abs(x)<1e-9)return {type:"coin",msg:"|x| n’est pas dérivable en 0 : à gauche les taux tendent vers −1, à droite vers +1. La limite n’existe pas, donc pas de nombre dérivé."};return null;}}
+];
+for(var fi=0;fi<FNS.length;fi++){if(!FNS[fi].inDomain)FNS[fi].inDomain=function(){return true;};}
+function statut(fn,a){
+  if(!fn.inDomain(a))return {ok:false,kind:"nondefinie",msg:"f n’est pas définie en a = "+nf(a)+" : impossible de calculer un taux d’accroissement ici."};
+  if(fn.nd){var n=fn.nd(a);if(n)return {ok:false,kind:n.type,msg:n.msg};}
+  var d=fn.df(a);
+  if(!isFinite(d))return {ok:false,kind:"nondefinie",msg:"Le nombre dérivé n’est pas défini en a = "+nf(a)+"."};
+  return {ok:true,value:d};
+}
+
+/* ---------- palette & canvas ---------- */
+var mql=window.matchMedia("(prefers-color-scheme: dark)");
+var PAL_CLAIR={bg:"#fffdf8",grid:"#f2e4cf",axis:"#dcc5a5",axisTxt:"#8a6f58",curve:"#ea580c",sec:"#e11d48",tang:"#0d9488",pos:"#16a34a",neg:"#dc2626",fprim:"#64748b",trace:"#0e7490",labelBg:"rgba(255,251,244,.94)",pole:"rgba(138,111,88,.5)"};
+var PAL_SOMBRE={bg:"#221b14",grid:"#3a2f22",axis:"#5a4a38",axisTxt:"#b39b82",curve:"#fb923c",sec:"#fb7185",tang:"#2dd4bf",pos:"#4ade80",neg:"#f87171",fprim:"#94a3b8",trace:"#22d3ee",labelBg:"rgba(34,27,20,.94)",pole:"rgba(179,155,130,.42)"};
+var pal=mql.matches?PAL_SOMBRE:PAL_CLAIR;
+if(mql.addEventListener)mql.addEventListener("change",function(e){pal=e.matches?PAL_SOMBRE:PAL_CLAIR;});
+
+var canvas=$("graphique"),ctx=canvas.getContext("2d");
+var W=800,H=480;
+function resize(){
+  var r=canvas.parentElement.getBoundingClientRect();
+  var dpr=Math.min(2.5,window.devicePixelRatio||1);
+  W=Math.max(200,r.width);H=Math.max(180,r.height);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+/* ---------- état ---------- */
+var S={fn:null,a:1,h:1,zoomMult:1,autoZoom:false,showTangent:false,step:1,maxVu:1,playing:false,dir:1,hAnim:null,zoomAnim:null,trails:[],tr0:null,tr1:null};
+var view={cx:0,cy:0,scale:60};
+var home=null;
+
+var STEPS=[
+ {nom:"Sécante → tangente",titre:"La sécante devient tangente",desc:"Place le point A et le point M avec les curseurs, observe le taux d’accroissement, puis clique sur « Faire tendre h vers 0 » : la sécante se rapproche de la tangente et le taux se rapproche de f′(a)."},
+ {nom:"Tangente mobile",titre:"La tangente mobile",desc:"Lance la lecture : la tangente glisse le long de la courbe, sa pente f′(a) change en permanence. Utilise le curseur Zoom ou le zoom automatique pour t’approcher du point A. Observe le triangle de pente, sa couleur (verte si f′(a) > 0, rouge si f′(a) < 0) et l’équation de la tangente."},
+ {nom:"Construire f′",titre:"Construire la courbe de f′",desc:"La pente de chaque tangente devient l’ordonnée d’un point d’abscisse a : en balayant la courbe, ces points dessinent la courbe de la fonction dérivée f′."}
+];
+
+/* ---------- géométrie ---------- */
+function X(x){return W/2+(x-view.cx)*view.scale;}
+function Y(y){return H/2-(y-view.cy)*view.scale;}
+function computeHome(){
+  var fn=S.fn;if(!fn)return;
+  var cl=fn.yClamp||8;
+  var ymin=Infinity,ymax=-Infinity;
+  var N=400,i,x,y,c;
+  for(i=0;i<=N;i++){
+    x=fn.aMin+(fn.aMax-fn.aMin)*i/N;
+    if(!fn.inDomain(x))continue;
+    y=fn.f(x);
+    if(!isFinite(y))continue;
+    c=clamp(y,-cl,cl);
+    if(c<ymin)ymin=c;
+    if(c>ymax)ymax=c;
+  }
+  if(!isFinite(ymin)){ymin=-2;ymax=2;}
+  if(ymax-ymin<1e-9){ymin-=1;ymax+=1;}
+  var padY=(ymax-ymin)*0.15;ymin-=padY;ymax+=padY;
+  var mx=(fn.aMax-fn.aMin)*0.08;
+  var xa=fn.aMin-mx,xb=fn.aMax+mx;
+  var sc=Math.min(W/(xb-xa),H/(ymax-ymin));
+  home={cx:(xa+xb)/2,cy:(ymin+ymax)/2,scale:sc};
+  applyView();
+}
+function applyView(){
+  var fn=S.fn;if(!fn||!home)return;
+  if(S.autoZoom&&S.step===1){
+    var target=clamp(175/Math.max(Math.abs(S.h),0.02),home.scale*0.35,4e6);
+    var k=0.13;
+    if(isFinite(target))view.scale+=(target-view.scale)*k;
+    var ya=fn.f(S.a),yb=ya;
+    if(fn.inDomain(S.a+S.h)){var t=fn.f(S.a+S.h);if(isFinite(t))yb=t;}
+    if(isFinite(ya)){
+      view.cx+=((S.a+S.h/2)-view.cx)*k;
+      view.cy+=((ya+yb)/2-view.cy)*k;
+    }
+  }else{
+    var sc=clamp(home.scale*S.zoomMult,home.scale*0.3,4e6);
+    var ya2=fn.f(S.a);
+    if(!isFinite(ya2))ya2=home.cy;
+    view.scale=sc;
+    view.cx=S.a+(home.cx-S.a)*(home.scale/sc);
+    view.cy=ya2+(home.cy-ya2)*(home.scale/sc);
+  }
+}
+function niceStep(target){
+  var raw=target/view.scale;
+  var p=Math.pow(10,Math.floor(Math.log10(raw)));
+  var r=raw/p;
+  return (r<1.5?1:(r<3.5?2:(r<7.5?5:10)))*p;
+}
+
+/* ---------- primitives de dessin ---------- */
+function rrect(x,y,w,h,r){
+  ctx.beginPath();
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);return;}
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function label(txt,x,y,color,align){
+  align=align||"center";
+  ctx.font="600 13px Outfit, Inter, system-ui, sans-serif";
+  ctx.textAlign=align;ctx.textBaseline="middle";
+  var w=ctx.measureText(txt).width;
+  var bx=align==="center"?(x-w/2):(align==="left"?x:x-w);
+  ctx.fillStyle=pal.labelBg;
+  rrect(bx-5,y-11,w+10,22,6);ctx.fill();
+  ctx.fillStyle=color;ctx.fillText(txt,x,y);
+}
+function lineThrough(x1,y1,x2,y2,color,width,dash){
+  var dx=x2-x1,dy=y2-y1;
+  var L=Math.hypot(dx,dy);
+  if(L<1e-9)return;
+  dx/=L;dy/=L;
+  var R=W+H;
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
+  if(dash)ctx.setLineDash(dash);
+  ctx.beginPath();ctx.moveTo(x1-dx*R,y1-dy*R);ctx.lineTo(x1+dx*R,y1+dy*R);ctx.stroke();
+  ctx.setLineDash([]);
+}
+function drawPoint(x,y,color,nom){
+  var g=ctx.createRadialGradient(x,y,2,x,y,16);
+  g.addColorStop(0,rgba(color,0.4));g.addColorStop(1,rgba(color,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=pal.bg;ctx.lineWidth=2;ctx.stroke();
+  if(nom)label(nom,x+(nom==="M"?14:-14),y-16,color);
+}
+function drawGrid(){
+  var sx=niceStep(80),sy=niceStep(80);
+  var x0=view.cx-W/(2*view.scale),x1=view.cx+W/(2*view.scale);
+  var y0=view.cy-H/(2*view.scale),y1=view.cy+H/(2*view.scale);
+  ctx.lineWidth=1;ctx.strokeStyle=pal.grid;
+  ctx.beginPath();
+  var i;
+  for(i=Math.ceil(x0/sx);i*sx<=x1;i++){var px=X(i*sx);ctx.moveTo(px,0);ctx.lineTo(px,H);}
+  for(i=Math.ceil(y0/sy);i*sy<=y1;i++){var py=Y(i*sy);ctx.moveTo(0,py);ctx.lineTo(W,py);}
+  ctx.stroke();
+  var ax=X(0),ay=Y(0);
+  ctx.strokeStyle=pal.axis;ctx.lineWidth=1.6;
+  ctx.beginPath();
+  if(ax>=0&&ax<=W){ctx.moveTo(ax,0);ctx.lineTo(ax,H);}
+  if(ay>=0&&ay<=H){ctx.moveTo(0,ay);ctx.lineTo(W,ay);}
+  ctx.stroke();
+  ctx.fillStyle=pal.axisTxt;ctx.font="11px Outfit, Inter, system-ui, sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="top";
+  var ly=clamp(ay+6,4,H-16);
+  for(i=Math.ceil(x0/sx);i*sx<=x1;i++){
+    var v=i*sx;
+    if(Math.abs(v)<sx*0.01)continue;
+    var px2=X(v);
+    if(px2<14||px2>W-14)continue;
+    ctx.fillText(nf(v,4),px2,ly);
+  }
+  ctx.textAlign="right";ctx.textBaseline="middle";
+  var lx=clamp(ax-6,26,W-4);
+  for(i=Math.ceil(y0/sy);i*sy<=y1;i++){
+    var v2=i*sy;
+    if(Math.abs(v2)<sy*0.01)continue;
+    var py2=Y(v2);
+    if(py2<12||py2>H-8)continue;
+    ctx.fillText(nf(v2,4),lx,py2);
+  }
+  if(ay>-10&&ay<H+10){ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText("x",W-8,clamp(ay-12,10,H-8));}
+  if(ax>10&&ax<W){ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText("y",clamp(ax+8,4,W-14),6);}
+}
+function drawFn(f,dom,color,width){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.beginPath();
+  var n=Math.max(60,Math.ceil(W/1.5));
+  var x0=view.cx-W/(2*view.scale),x1=view.cx+W/(2*view.scale);
+  var lim=3.2*H;
+  var pen=false;
+  for(var i=0;i<=n;i++){
+    var x=x0+(x1-x0)*i/n;
+    var y=NaN;
+    if(dom(x))y=f(x);
+    var py=isFinite(y)?Y(y):NaN;
+    if(!isFinite(py)||Math.abs(py)>lim){pen=false;continue;}
+    var px=X(x);
+    if(pen)ctx.lineTo(px,py);else{ctx.moveTo(px,py);pen=true;}
+  }
+  ctx.stroke();
+}
+function drawPoles(fn){
+  if(!fn.poles)return;
+  ctx.setLineDash([5,5]);ctx.strokeStyle=pal.pole;ctx.lineWidth=1.4;
+  for(var i=0;i<fn.poles.length;i++){
+    var px=X(fn.poles[i]);
+    if(px>-10&&px<W+10){ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();}
+  }
+  ctx.setLineDash([]);
+}
+function pushTrail(){
+  var fn=S.fn;
+  if(!fn.inDomain(S.a)||!fn.inDomain(S.a+S.h))return;
+  if(!isFinite(fn.f(S.a))||!isFinite(fn.f(S.a+S.h)))return;
+  S.trails.push({a:S.a,h:S.h,born:performance.now()});
+  if(S.trails.length>80)S.trails.shift();
+}
+function drawTrails(){
+  var fn=S.fn,now=performance.now();
+  for(var i=0;i<S.trails.length;i++){
+    var tr=S.trails[i];
+    var al=0.4*(1-(now-tr.born)/4000);
+    if(al<=0)continue;
+    if(!fn.inDomain(tr.a)||!fn.inDomain(tr.a+tr.h))continue;
+    var ya=fn.f(tr.a),yb=fn.f(tr.a+tr.h);
+    if(!isFinite(ya)||!isFinite(yb))continue;
+    lineThrough(X(tr.a),Y(ya),X(tr.a+tr.h),Y(yb),rgba(pal.sec,al),1.6);
+  }
+}
+function drawSecante(){
+  var fn=S.fn,a=S.a,h=S.h;
+  if(!fn.inDomain(a)||!isFinite(fn.f(a))){
+    label("f(a) n’est pas défini ici",W/2,26,pal.neg);
+    return;
+  }
+  var ay=fn.f(a),ax=X(a),ayy=Y(ay);
+  var okM=fn.inDomain(a+h)&&isFinite(fn.f(a+h));
+  if(Math.abs(h)<1e-9||!okM){
+    drawPoint(ax,ayy,pal.curve,"A");
+    return;
+  }
+  var by=fn.f(a+h),mx=X(a+h),my=Y(by);
+  ctx.fillStyle=rgba(pal.sec,0.12);
+  ctx.beginPath();ctx.moveTo(ax,ayy);ctx.lineTo(mx,ayy);ctx.lineTo(mx,my);ctx.closePath();ctx.fill();
+  ctx.setLineDash([6,5]);ctx.strokeStyle=rgba(pal.sec,0.95);ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.moveTo(ax,ayy);ctx.lineTo(mx,ayy);ctx.moveTo(mx,ayy);ctx.lineTo(mx,my);ctx.stroke();
+  ctx.setLineDash([]);
+  lineThrough(ax,ayy,mx,my,pal.sec,2.4);
+  var st=statut(fn,a);
+  if(S.showTangent&&st.ok)lineThrough(ax,ayy,ax+1,ayy-st.value,pal.tang,2.2,[7,5]);
+  label("h = "+nf(h,3),(ax+mx)/2,ayy+20,pal.sec);
+  label("Δy = "+nf(by-ay,3),mx+(h>=0?12:-12),(ayy+my)/2,pal.sec,h>=0?"left":"right");
+  drawPoint(ax,ayy,pal.curve,"A");
+  drawPoint(mx,my,pal.sec,"M");
+}
+function drawTrace(){
+  if(S.tr0===null||S.tr1===null)return;
+  if(S.tr1-S.tr0<1e-9)return;
+  var fn=S.fn;
+  drawFn(fn.df,function(x){return x>=S.tr0-1e-9&&x<=S.tr1+1e-9&&fn.inDomain(x)&&isFinite(fn.df(x));},pal.trace,2.4);
+}
+function drawTangente(){
+  var fn=S.fn,a=S.a;
+  if(!fn.inDomain(a)||!isFinite(fn.f(a))){
+    label("f(a) n’est pas défini ici",W/2,26,pal.neg);
+    return;
+  }
+  var ay=fn.f(a),px=X(a),py=Y(ay);
+  var st=statut(fn,a);
+  var col=pal.tang;
+  if(st.ok){
+    col=Math.abs(st.value)<1e-9?pal.tang:(st.value>0?pal.pos:pal.neg);
+    lineThrough(px,py,px+1,py-st.value,col,2.6);
+    if(S.step>=2){
+      var bx=X(a+1),y0=py,y1=Y(ay+st.value);
+      ctx.strokeStyle=rgba(col,0.85);ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(px,y0);ctx.lineTo(bx,y0);ctx.lineTo(bx,y1);ctx.stroke();
+      label("1",(px+bx)/2,y0+18,col);
+      label("f′(a) = "+nf(st.value,2),bx+10,(y0+y1)/2,col,"left");
+    }
+  }
+  if(S.step===3){
+    if(st.ok){
+      ctx.setLineDash([4,4]);ctx.strokeStyle=rgba(pal.fprim,0.75);ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,Y(st.value));ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    drawTrace();
+    if(st.ok)drawPoint(px,Y(st.value),col,null);
+  }
+  if(!st.ok)label("f′(a) n’existe pas ici",px,py-28,pal.neg);
+  drawPoint(px,py,pal.curve,"A");
+}
+function draw(){
+  var fn=S.fn;if(!fn)return;
+  ctx.fillStyle=pal.bg;ctx.fillRect(0,0,W,H);
+  drawGrid();
+  drawPoles(fn);
+  if(S.step===1)drawTrails();
+  drawFn(fn.f,function(x){return fn.inDomain(x);},pal.curve,2.6);
+  if(S.step===1)drawSecante();else drawTangente();
+}
+
+/* ---------- panneau ---------- */
+function frac(num,den){
+  return '<span class="frac"><span class="num">'+num+'</span><span class="den">'+den+'</span></span>';
+}
+function eqM(m){
+  if(Math.abs(m-1)<1e-9)return "x";
+  if(Math.abs(m+1)<1e-9)return "−x";
+  return nf(m,2)+" x";
+}
+function signP(p){
+  if(Math.abs(p)<1e-9)return "";
+  return (p<0?"− ":"+ ")+nf(Math.abs(p),2);
+}
+function panel1(fn,a,h,st){
+  var ay=fn.f(a);
+  var s='<div class="bloc"><div class="bloc-titre">Taux d’accroissement de f entre a et a+h</div>';
+  s+='<div class="centre">'+frac('f(a+h) − f(a)','h')+'</div>';
+  s+='<div class="ligne">Ici a = <b>'+nf(a)+'</b> et h = <b>'+nf(h,3)+'</b> :</div>';
+  var okM=fn.inDomain(a+h)&&isFinite(fn.f(a+h))&&isFinite(ay);
+  if(!isFinite(ay)){
+    s+='<div class="alerte">f(a) n’est pas défini : place le point A ailleurs.</div>';
+  }else if(Math.abs(h)<1e-9){
+    s+='<div class="alerte info">h = 0 : les points A et M sont confondus et le taux d’accroissement n’est pas défini. Bouge le curseur h ou clique sur « Faire tendre h vers 0 ».</div>';
+  }else if(!okM){
+    s+='<div class="alerte">f(a+h) n’est pas défini pour h = '+nf(h,3)+' : le taux d’accroissement n’existe pas.</div>';
+  }else{
+    var ayh=fn.f(a+h),dyv=ayh-ay;
+    s+='<div class="centre">'+frac('f('+nf(a+h)+') − f('+nf(a)+') = '+nf(ayh)+' − '+nf(ay),nf(h,3))+' = <b>'+nf(dyv/h,4)+'</b></div>';
+  }
+  s+='<div class="ligne">Le nombre dérivé est la limite de ce taux quand h tend vers 0 :</div>';
+  if(st.ok){
+    s+='<div class="centre">f′('+nf(a)+') = <span class="lim">lim<span class="sous">h → 0</span></span> '+frac('f(a+h) − f(a)','h')+' = <b class="val">'+nf(st.value,4)+'</b></div>';
+  }else{
+    s+='<div class="alerte">'+st.msg+'</div>';
+  }
+  s+='</div>';
+  s+='<div class="bloc"><div class="bloc-titre">Le taux quand h se rapproche de 0 (a = '+nf(a)+')</div>';
+  s+='<table class="valeurs"><thead><tr><th>h</th><th>f(a+h) − f(a)</th><th>taux</th></tr></thead><tbody>';
+  var HS=[1,0.1,0.01,0.001,-0.001,-0.01,-0.1,-1];
+  for(var i=0;i<HS.length;i++){
+    var hv=HS[i];
+    var c1=nf(hv,3);
+    var okH=fn.inDomain(a+hv)&&isFinite(fn.f(a+hv))&&isFinite(ay);
+    if(!okH){s+='<tr><td>'+c1+'</td><td>∅</td><td>∅</td></tr>';continue;}
+    var dyv2=fn.f(a+hv)-ay;
+    s+='<tr><td>'+c1+'</td><td>'+nf(dyv2,4)+'</td><td><b>'+nf(dyv2/hv,4)+'</b></td></tr>';
+  }
+  s+='</tbody></table></div>';
+  return s;
+}
+function panel2(fn,a,st){
+  var s='<div class="bloc"><div class="bloc-titre">Tangente mobile au point A</div>';
+  if(st.ok){
+    var m=st.value,p=fn.f(a)-m*a;
+    s+='<div class="grand centre">y = '+eqM(m)+' '+signP(p)+'</div>';
+    s+='<div class="ligne">avec f′('+nf(a)+') = <b>'+nf(m,4)+'</b> et p = f('+nf(a)+') − f′('+nf(a)+') × '+nf(a)+' = <b>'+nf(p,4)+'</b>.</div>';
+    var phrase;
+    if(m>1e-9)phrase='f′(a) > 0 : la tangente monte, f est croissante autour de a.';
+    else if(m<-1e-9)phrase='f′(a) < 0 : la tangente descend, f est décroissante autour de a.';
+    else phrase='f′(a) = 0 : la tangente est horizontale, a est peut-être un extremum local.';
+    s+='<div class="ligne">'+phrase+'</div>';
+  }else{
+    s+='<div class="alerte">'+st.msg+'</div>';
+  }
+  s+='<div class="ligne">Zoom actuel : <b>'+fmtMult(S.zoomMult)+'</b>. Utilise le curseur Zoom ou le zoom automatique pour t’approcher près de A.</div>';
+  return s+'</div>';
+}
+function panel3(fn,a,st){
+  var s='<div class="bloc"><div class="bloc-titre">Construction point par point</div>';
+  s+='<div class="ligne">À chaque abscisse a, on reporte la pente f′(a) comme <b>ordonnée</b> d’un nouveau point. En balayant la courbe, ces points dessinent la courbe de f′.</div>';
+  if(st.ok){
+    s+='<div class="centre grand">Point construit : <b>( '+nf(a)+' ; '+nf(st.value,4)+' )</b></div>';
+  }else{
+    s+='<div class="alerte">'+st.msg+'</div>';
+  }
+  s+='<div class="ligne">Lance la lecture ou bouge le curseur a : la courbe cyan de f′ se trace en continu. Tangente verte : f′(a) > 0. Tangente rouge : f′(a) < 0.</div>';
+  return s+'</div>';
+}
+var lastHTML="";
+function updatePanel(force){
+  if(force)lastHTML="";
+  var fn=S.fn;if(!fn)return;
+  var st=statut(fn,S.a);
+  var html="";
+  if(S.step===1)html=panel1(fn,S.a,S.h,st);
+  else if(S.step===2)html=panel2(fn,S.a,st);
+  else html=panel3(fn,S.a,st);
+  if(html!==lastHTML){$("panneau").innerHTML=html;lastHTML=html;}
+}
+function majLabels(){
+  $("avaleur").textContent=nf(S.a);
+  $("hvaleur").textContent=nf(S.h,3);
+  $("zvaleur").textContent=fmtMult(S.zoomMult);
+}
+
+/* ---------- navigation ---------- */
+function buildOnglets(){
+  var nav=$("lesOnglets");nav.innerHTML="";
+  for(var i=0;i<STEPS.length;i++){
+    var b=document.createElement("button");
+    b.type="button";b.className="onglet";
+    b.setAttribute("data-desc",STEPS[i].desc);
+    b.innerHTML='<span class="onglet-num">'+(i+1)+'</span><span class="onglet-nom">'+STEPS[i].nom+'</span>';
+    (function(n){b.addEventListener("click",function(){setStep(n);});})(i+1);
+    nav.appendChild(b);
+  }
+}
+function refreshOnglets(){
+  var btns=$("lesOnglets").querySelectorAll("button");
+  for(var i=0;i<btns.length;i++){btns[i].classList.toggle("actif",i+1===S.step);}
+}
+function majGroupes(){
+  var gs=document.querySelectorAll(".groupe[data-etapes]");
+  for(var i=0;i<gs.length;i++){
+    var l=gs[i].dataset.etapes.split(",");
+    gs[i].classList.toggle("cache",l.indexOf(String(S.step))===-1);
+  }
+}
+function setStep(n){
+  if(n<1||n>3)return;
+  S.step=n;S.maxVu=Math.max(S.maxVu,n);
+  S.hAnim=null;S.zoomAnim=null;
+  $("btnZoomAuto").textContent="🔍 Zoom automatique";
+  if(n===1){S.playing=false;$("btnPlay").textContent="▶ Lecture";S.showTangent=$("chkTangente").checked;}
+  if(n===2){S.showTangent=true;}
+  if(n===3&&S.tr0===null){S.tr0=S.a;S.tr1=S.a;}
+  document.body.dataset.etape=n;
+  $("etapeNum").textContent="Étape "+n+" / 3";
+  $("etapeTitre").textContent=STEPS[n-1].titre;
+  $("etapeDesc").textContent=STEPS[n-1].desc;
+  majGroupes();refreshOnglets();updatePanel(true);
+}
+function setFunction(fn){
+  S.fn=fn;S.a=fn.aDef;S.h=1;S.zoomMult=1;
+  S.trails=[];S.tr0=null;S.tr1=null;
+  S.playing=false;$("btnPlay").textContent="▶ Lecture";
+  S.autoZoom=false;$("chkAutoZoom").checked=false;
+  $("curA").min=fn.aMin;$("curA").max=fn.aMax;$("curA").step=0.01;$("curA").value=S.a;
+  $("curH").value=S.h;$("curZ").value=0;
+  if(S.step===3){S.tr0=S.a;S.tr1=S.a;}
+  computeHome();
+}
+
+/* ---------- animations ---------- */
+function startHAnim(){
+  var h0=S.h;
+  if(Math.abs(h0)<1e-9)h0=1;
+  S.h=h0;
+  S.hAnim={h0:h0,t0:performance.now(),dur:3400,lastSnap:-1e9};
+  pushTrail();
+}
+function expandTrace(){
+  if(S.tr0===null){S.tr0=S.a;S.tr1=S.a;return;}
+  if(S.a<S.tr0)S.tr0=S.a;
+  if(S.a>S.tr1)S.tr1=S.a;
+}
+
+/* ---------- boucle ---------- */
+var lastT=0,lastPanelT=0;
+function loop(t){
+  var dt=clamp((t-lastT)/1000,0,0.05);lastT=t;
+  if(S.hAnim&&S.step===1){
+    var A=S.hAnim;
+    var p=clamp((t-A.t0)/A.dur,0,1);
+    var e=1-Math.pow(1-p,3);
+    S.h=A.h0*(1-e);
+    $("curH").value=S.h;
+    if(t-A.lastSnap>110){pushTrail();A.lastSnap=t;}
+    if(p>=1){S.h=0;$("curH").value=0;pushTrail();S.hAnim=null;}
+  }
+  if(S.zoomAnim&&S.step===2){
+    var pz=((t-S.zoomAnim.t0)/9000)%1;
+    S.zoomMult=1+199*(1-Math.cos(2*Math.PI*pz))/2;
+    $("curZ").value=Math.log(S.zoomMult)/Math.log(10)/3*100;
+  }
+  if(S.playing&&(S.step===2||S.step===3)){
+    var fn=S.fn,spd=(fn.aMax-fn.aMin)/14;
+    S.a+=S.dir*spd*dt;
+    if(S.a>fn.aMax){S.a=fn.aMax;S.dir=-1;}
+    if(S.a<fn.aMin){S.a=fn.aMin;S.dir=1;}
+    $("curA").value=S.a;
+    if(S.step===3)expandTrace();
+  }
+  while(S.trails.length&&t-S.trails[0].born>4000)S.trails.shift();
+  applyView();
+  draw();
+  majLabels();
+  if(t-lastPanelT>90){updatePanel();lastPanelT=t;}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- événements ---------- */
+$("choixF").addEventListener("change",function(e){
+  for(var i=0;i<FNS.length;i++){
+    if(FNS[i].id===e.target.value){setFunction(FNS[i]);updatePanel(true);break;}
+  }
+});
+$("curA").addEventListener("input",function(e){S.a=parseFloat(e.target.value);if(S.step===3)expandTrace();updatePanel();});
+$("curH").addEventListener("input",function(e){S.h=parseFloat(e.target.value);S.hAnim=null;updatePanel();});
+$("btnH0").addEventListener("click",startHAnim);
+$("curZ").addEventListener("input",function(e){
+  S.zoomAnim=null;
+  S.zoomMult=Math.pow(10,parseFloat(e.target.value)/100*3);
+  S.autoZoom=false;$("chkAutoZoom").checked=false;
+  $("btnZoomAuto").textContent="🔍 Zoom automatique";
+});
+$("chkAutoZoom").addEventListener("change",function(e){S.autoZoom=e.target.checked;});
+$("chkTangente").addEventListener("change",function(e){S.showTangent=e.target.checked;});
+$("btnZoomAuto").addEventListener("click",function(){
+  if(S.zoomAnim){S.zoomAnim=null;$("btnZoomAuto").textContent="🔍 Zoom automatique";}
+  else{S.zoomAnim={t0:performance.now()};$("btnZoomAuto").textContent="⏹ Arrêter le zoom";}
+});
+$("btnPlay").addEventListener("click",function(){
+  S.playing=!S.playing;
+  $("btnPlay").textContent=S.playing?"⏸ Pause":"▶ Lecture";
+});
+$("btnEfface").addEventListener("click",function(){S.tr0=S.a;S.tr1=S.a;});
+window.addEventListener("keydown",function(e){
+  var tg=e.target&&e.target.tagName;
+  if(tg==="INPUT"||tg==="SELECT"||tg==="TEXTAREA")return;
+  if(e.key==="ArrowLeft")setStep(S.step-1);
+  if(e.key==="ArrowRight")setStep(S.step+1);
+});
+if(window.ResizeObserver){
+  new ResizeObserver(function(){resize();if(S.fn)computeHome();}).observe(canvas.parentElement);
+}else{
+  window.addEventListener("resize",function(){resize();if(S.fn)computeHome();});
+}
+
+/* ---------- initialisation ---------- */
+(function init(){
+  var sel=$("choixF");
+  for(var i=0;i<FNS.length;i++){
+    var o=document.createElement("option");
+    o.value=FNS[i].id;o.textContent=FNS[i].label;
+    sel.appendChild(o);
+  }
+  sel.value="carre";
+  buildOnglets();
+  resize();
+  for(var j=0;j<FNS.length;j++){if(FNS[j].id==="carre"){setFunction(FNS[j]);break;}}
+  document.body.dataset.etape=1;
+  $("etapeNum").textContent="Étape 1 / 3";
+  $("etapeTitre").textContent=STEPS[0].titre;
+  $("etapeDesc").textContent=STEPS[0].desc;
+  majGroupes();refreshOnglets();updatePanel(true);
+  requestAnimationFrame(loop);
+})();
+})();
+</script>
+</body>
+</html>
